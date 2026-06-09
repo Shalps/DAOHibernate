@@ -2,6 +2,8 @@ package ru.netology.daohibernate.controller;
 
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.annotation.Secured;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import ru.netology.daohibernate.Entity.Person;
 import ru.netology.daohibernate.Entity.PersonID;
@@ -36,6 +38,7 @@ public class PersonController {
     }
 
     @GetMapping
+    @Secured("ROLE_READ")
     public List<Person> getALlPerson() {
         return personRepository.findAll();
     }
@@ -52,12 +55,14 @@ public class PersonController {
     }
 
     @PostMapping
+    @Secured("ROLE_WRITE")
     public Person createPerson(@RequestBody Person person) {
         return personRepository.save(person);
     }
 
 
     @DeleteMapping("/{name}/{surname}/{age}")
+    @PreAuthorize("hasAnyRole('ROLE_WRITE','ROLE_DELETE')")
     public ResponseEntity<Object> DeleteById(@PathVariable("name") String name,
                                              @PathVariable("surname") String surname,
                                              @PathVariable("age") Integer age) {
@@ -69,6 +74,7 @@ public class PersonController {
 
     }
 
+    @PreAuthorize("hasAnyRole('ROLE_WRITE','ROLE_DELETE')")
     @PutMapping("/{name}/{surname}/{age}")
     public ResponseEntity<Person> updatePerson(@PathVariable("name") String name,
                                                @PathVariable("surname") String surname,
@@ -82,6 +88,14 @@ public class PersonController {
             person.setPhoneNumber(newDetails.getPhoneNumber());
             return ResponseEntity.ok(personRepository.save(person));
         }).orElse(ResponseEntity.notFound().build());
+
+
+    }
+
+    @GetMapping("/verify-user")
+    @PreAuthorize("#username==authentication.name")
+    public ResponseEntity<String> verifyUser(@RequestParam String username) {
+        return ResponseEntity.ok(username + " Доступ предоставлен");
     }
 
 
